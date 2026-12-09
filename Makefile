@@ -36,3 +36,13 @@ run-headless: $(TARGET)
 
 clean:
 	rm -rf build/*
+
+
+#  	Für das Booten und Vorbereiten für den Kernel, werden zunächst boot.S und kernel.c
+# 	bis zum Assembler in eine Objektdate .o übersetzt. Das Linken passiert erst danach,
+# 	weil ld nicht standardmäßig startet, sondern mit der linker.ld Datei.
+# 	ld findet die boot.o Datei und setzt die .multiboot-Section wie in der linker.ld beschrieben an die ersten 12 Bytes,
+# 	damit durch qemu-system-i386 -kernel der korrekte .multiboot Bootloader gefunden wird (die .multiboot Konstanten sagen QEMU, dass es seinen Bootloader nutzen soll).
+# 	Normalerweise würde qemu nach einem Bootsektor suchen und dann den gefundenen Bootloader (z.B. GRUB)
+# 	ausführen. Mit -kernel spart man sich den Weg, da sonst ein bootfähiges ISO-Image gebaut
+# 	und GRUB installiert werden müsste. Stattdessen spielt QEMU durch -kernel selbst den Bootloader.
