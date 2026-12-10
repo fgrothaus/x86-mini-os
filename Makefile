@@ -8,7 +8,7 @@ ASFLAGS = --32
 # -T sagt ld, dass es auf das Standard Linker-Skript verzichten soll und stattdessen linker.ld nutzen soll
 LDFLAGS = -m elf_i386 -T linker.ld -nostdlib
 
-OBJS = build/boot.o build/kernel.o
+OBJS = build/boot.o build/kernel.o build/vga.o build/gdt.o build/gdt_flush.o
 TARGET = build/minios.elf
 
 all: $(TARGET)
@@ -17,10 +17,22 @@ build/boot.o: src/boot.S
 	@mkdir -p build
 	$(AS) $(ASFLAGS) $< -o $@
 
+build/vga.o: src/vga.c include/vga.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
 # -c sagt gcc, dass nach Schritt 3 aufgehört werden soll (1. Präprozessor, 2. Compile, 3. Assembler, 4. Linker NICHT, da manuell)
 build/kernel.o: src/kernel.c
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c $< -o $@
+
+build/gdt.o: src/gdt.c include/gdt.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/gdt_flush.o: src/gdt_flush.S
+	@mkdir -p build
+	$(AS) $(ASFLAGS) $< -o $@
 
 $(TARGET): $(OBJS)
 	$(LD) $(LDFLAGS) $(OBJS) -o $@
