@@ -15,9 +15,9 @@
 
 /* 16 KB Stack im .bss-Segment reservieren */
 .section .bss
-.align 16
+.align 16 /* .align sagt as, dass der Stack z.b. statt ab Adresse 13, erst an Adresse 16 angelegt werden soll */
 stack_bottom:
-.skip 16384 /* 16 * 1024 Bytes */
+.skip 16384 /* 16 * 1024 Bytes 16KB Stackspeicher reservieren */
 stack_top:
 
 /* Code-Sektion: Hier springt der Bootloader hin */

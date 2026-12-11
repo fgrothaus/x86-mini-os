@@ -2,29 +2,46 @@
 .global gdt_flush
 .type gdt_flush, @function
 gdt_flush:
-    /* Argument (Adresse von gdt_pointer) vom Stack holen (%esp = Stackpointer, %eax = ) */
-    /*  mov = Kopieren, Klammern um %esp () sind wie Dereferenzieren eines Pointers in C
-        Also ist 4(%esp) analog zu *(esp + 4) -> Die CPU nimmt %esp und rechnet 4 drauf und schaut nach,
-        was an dieser RAM-Adresse liegt. Im RAM liegt die Startadresse von gdt_pointer aus C,
-        die übergeben wurde (gdt_flush((uint32_t)&gdt_pointer);)
-        Diese Zahl wird in das Register %eax kopiert.
-     */
-    mov 4(%esp), %eax
+    
+    mov 4(%esp), %eax /* mov geht vom esp aus offset 4 Bytes weiter, dereferenziert den Wert hinter der Adresse und kopiert ihn nach %eax */
 
     /*  lgdt ist ein fest verdrahteter CPU-Befehl, der die sechs Bytes (48 Bit)
         meines gdt_ptr Structs in das 48 Bit CPU-Register (GDTR) direkt auf dem Prozessor Chip kopiert */
         lgdt (%eax) /* Wieder (), weil nur %eax die Adresse von eax selbst übergeben würde. mit () dereferenziert die Adresse von mov reinkopiert wurde
     */
 
+    lgdt (%eax) /* lgdt liest die Adresse, die hinter eax steht aus (&gdt_pointer 6 Bytes) und weiß dadurch,
+                wie groß die gdt ist und an welcher Adresse das Array liegt. So kommt die CPU von dem gdt Register
+                immer direkt an die korrekte Adresse im RAM */
+
     /* Daten-Segmentregister auf Offset 0x10 (Eintrag 2 = Kernel Data) setzen */
-    mov $0x10, %ax
+    /* ax ist das Teilregister von eax. eax = 32 Bit, ax = 16 Bit.
+    Segmentregister sind immer 16 Bit groß (%ds, %es, %fs, %gs, %ss) 
+    %cs = Code Segment ()
+    %ds = Data Segment (Standardsegment für alle normalen Datenzugriffe - Variablen, Arrays, Structs)
+    %ss = Stack Segment (Segment für den Stack - push, pop, call, ret, %esp)
+    %es = Extra Segmen (Zusatz Datensegment)
+    %fs & %gs = Weitere Zusatzsegmente 
+    */
+
+    /* Die GDT hat 8 Byte große Einträge. [0]=Offset0 (Null-Descriptor) [1]=Offset8 (Kernel Code) [2]=Offset16 (Kernel Data). */
+    mov $0x10, %ax /* Schreibt die Zahl 16 in das Teilregister ax, sprich von Kernel Data aus. */
+    
+    /* In den Segmentregistern werden beim Booten die Rechteinformationen der GDT gespeichert.
+    Die Segmentregister bleiben also dauerhaft gespeichert, es sei denn, es wird in den User Mode gewechselt.
+    Die CPU prüft für jede Operation blitzschnell, ob die GDT das erlaubt, oder nicht.
+    
+    Die CPU kann untschiedlich viele Bytes auf einmal lesen, also z.B. 4 oder 8. Sprich in der Schaltung der CPU ist fest verdrahtet,
+    an welcher Stelle limit_low, access, etc. ist und dementsprechend schaltet sie in dem Fall dann 8 Byte auf einmal. */
     mov %ax, %ds
     mov %ax, %es
     mov %ax, %fs
     mov %ax, %gs
     mov %ax, %ss
 
-    /* Code-Segment (%cs) lässt sich NUR per Far-Jump auf Offset 0x08 (Kernel Code) neu laden */
+    /* Code-Segment (%cs) lässt sich NUR per Far-Jump auf Offset 0x08 (Kernel Code) neu laden
+    ljmp = long jumo hat im Befehl %cs fest verdrahtet. Es passieren zwei Sachen. 1. lade das Byte von Kernel Code 0x08 in %cs
+    und setze den Instruction Pointer %eip auf .flush_done  */
     ljmp $0x08, $.flush_done
 
 .flush_done:
