@@ -7,7 +7,7 @@ gdt_flush:
 
     /*  lgdt ist ein fest verdrahteter CPU-Befehl, der die sechs Bytes (48 Bit)
         meines gdt_ptr Structs in das 48 Bit CPU-Register (GDTR) direkt auf dem Prozessor Chip kopiert */
-        lgdt (%eax) /* Wieder (), weil nur %eax die Adresse von eax selbst übergeben würde. mit () dereferenziert die Adresse von mov reinkopiert wurde
+    /* lgdt (%eax) Wieder (), weil nur %eax die Adresse von eax selbst übergeben würde. mit () dereferenziert die Adresse von mov reinkopiert wurde
     */
 
     lgdt (%eax) /* lgdt liest die Adresse, die hinter eax steht aus (&gdt_pointer 6 Bytes) und weiß dadurch,
@@ -32,7 +32,10 @@ gdt_flush:
     Die CPU prüft für jede Operation blitzschnell, ob die GDT das erlaubt, oder nicht.
     
     Die CPU kann untschiedlich viele Bytes auf einmal lesen, also z.B. 4 oder 8. Sprich in der Schaltung der CPU ist fest verdrahtet,
-    an welcher Stelle limit_low, access, etc. ist und dementsprechend schaltet sie in dem Fall dann 8 Byte auf einmal. */
+    an welcher Stelle limit_low, access, etc. ist und dementsprechend schaltet sie in dem Fall dann 8 Byte auf einmal. 
+    
+    Jedes Segmentregister bekommt eine eigene Kopie des Kernel Data Eintrags und 
+    sichert sie in seinem eigenen Segmentregister-Cache (Shadow Register 64 Bit) */
     mov %ax, %ds
     mov %ax, %es
     mov %ax, %fs
@@ -45,7 +48,7 @@ gdt_flush:
     ljmp $0x08, $.flush_done
 
 .flush_done:
-    ret /* durch ret wird die Rücksprungadresse am Ende vom Stack runtergezogen und der esp wandert wieder um 4 Byte nach oben auf die vorherige Adresse */
+    ret /* durch ret wird die Rücksprungadresse am Ende vom Stack runtergezogen und der esp wandert wieder um 4 Byte nach oben auf die vorherige Adresse, sprich zurück zu gdt.c -> gdt_init */
 
 /*
 Gruppe	Anzahl	Register	Wofür sie da sind

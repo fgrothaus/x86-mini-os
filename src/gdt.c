@@ -6,7 +6,7 @@
 static struct gdt_entry gdt_entries[GDT_ENTRIES];
 static struct gdt_ptr   gdt_pointer;
 
-extern void gdt_flush(uint32_t gdt_ptr_addr); // extern bedeutet, die Funktion besteht schon in einer anderen Objektdatei und der Linker soll sie später zusammenführen
+extern void gdt_flush(struct gdt_ptr *gdt_ptr_addr); // extern bedeutet, die Funktion besteht schon in einer anderen Objektdatei und der Linker soll sie später zusammenführen
 
 static void gdt_set_gate(int num, uint32_t base, uint32_t limit, uint8_t access, uint8_t gran) {
     
@@ -58,7 +58,7 @@ static void gdt_set_gate(int num, uint32_t base, uint32_t limit, uint8_t access,
 
 
 void gdt_init(void) {
-    gdt_pointer.limit = (sizeof(struct gdt_entry) * GDT_ENTRIES) - 1; // Ein GDT-Entry = 8 Byte => 8 * 5 = 40 Byte 
+    gdt_pointer.limit = (sizeof(struct gdt_entry) * GDT_ENTRIES) - 1; // Ein GDT-Entry = 8 Byte => 8 * 5 = 40 Byte - 1 = 39 Byte
     gdt_pointer.base = (uint32_t)&gdt_entries;
 
     // 0x00: Null-Deskriptor
@@ -73,5 +73,5 @@ void gdt_init(void) {
     gdt_set_gate(4, 0, 0xFFFFFFFF, 0xF2, 0xCF); // 0xF2 = User (Ring 3), Daten lesen & schreiben
 
     // Tabelle in die CPU laden und Segmentregister aktualisieren
-    gdt_flush((uint32_t)&gdt_pointer);
+    gdt_flush(&gdt_pointer);
 }
