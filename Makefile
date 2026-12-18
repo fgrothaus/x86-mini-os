@@ -8,7 +8,16 @@ ASFLAGS = --32
 # -T sagt ld, dass es auf das Standard Linker-Skript verzichten soll und stattdessen linker.ld nutzen soll
 LDFLAGS = -m elf_i386 -T linker.ld -nostdlib
 
-OBJS = build/boot.o build/kernel.o build/vga.o build/gdt.o build/gdt_flush.o
+OBJS = build/boot.o \
+       build/kernel.o \
+       build/vga.o \
+       build/gdt.o \
+       build/gdt_flush.o \
+       build/pic.o \
+	   build/pit.o \
+       build/idt.o \
+       build/isr.o
+
 TARGET = build/minios.elf
 
 all: $(TARGET)
@@ -33,6 +42,23 @@ build/gdt.o: src/gdt.c include/gdt.h
 build/gdt_flush.o: src/gdt_flush.S
 	@mkdir -p build
 	$(AS) $(ASFLAGS) $< -o $@
+
+build/pic.o: src/pic.c include/pic.h include/io.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/pit.o: src/pit.c include/pit.h include/io.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/idt.o: src/idt.c include/idt.h include/pic.h include/pit.h include/io.h include/vga.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/isr.o: src/isr.S
+	@mkdir -p build
+	$(AS) $(ASFLAGS) $< -o $@
+
 
 $(TARGET): $(OBJS)
 	$(LD) $(LDFLAGS) $(OBJS) -o $@
