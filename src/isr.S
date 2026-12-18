@@ -37,6 +37,11 @@ IRQ 0, 32     /* PIT Timer */
 IRQ 1, 33     /* PS/2 Tastatur */
 
 
+/* isr (Interrupt Service Routine — Vektoren 0–31): 
+    - Für CPU-Exceptions zuständig. Also Fehler, die direkt von der CPU beim Ausführen eines Befehls ausgelöst werden (0=Division by Zero, 13=Generel Protection Fault, 14=Page Fault) */
+/* irq (Interrupt Request — Vektoren 32–47):
+    - Ist für Hardware Interrupts zuständig, die von außen über den PIC-Chip kommen (32=PIT Timer, 33=PS/2-Tastatur) */
+
 .extern isr_handler /* Sagt dem Assembler, dass die Funktion von Extern (C) kommt, damit call isr_handler klappen kann */
 isr_common_stub:
     pusha /* Sichert alle GPRs (General Purpose Register) auf dem Stack. %esp gehört auch dazu. */
@@ -88,7 +93,9 @@ irq_common_stub:
     mov %ax, %fs
     mov %ax, %gs
 
-    push %esp
+    push %esp /* Wegen x86 Calling Convention, liegen Funktionsparameter immer über der Funktion auf dem Stack.
+    da irq_handler (siehe C) nur einen Parameter erwartet, ist der letzte push %esp der Parameter register, den die Funktion erwartet.
+    Hinter dem Parameter steckt die Adresse von %ds. */
     call irq_handler
     add $4, %esp
 
