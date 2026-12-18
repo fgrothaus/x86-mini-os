@@ -3,6 +3,7 @@
 
 #include "../include/vga.h"
 #include "../include/gdt.h"
+#include "../include/idt.h"
 
 
 /* Einstiegspunkt aus boot.S */
@@ -25,6 +26,9 @@ void kernel_main(uint32_t magic, uint32_t mbi_addr) {
 
     gdt_init();
     terminal_writestring("[OK] GDT initialized (Flat Memory Model, Ring 0/3).\n", default_color);
+
+    idt_init();
+    terminal_writestring("[OK] IDT, PIC & PIT (100 Hz) initialized.\n", default_color);
 
     /* Endlosschleife, damit der Kernel aktiv bleibt */
     while (1) {
