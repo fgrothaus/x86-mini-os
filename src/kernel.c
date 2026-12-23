@@ -32,6 +32,15 @@ void kernel_main(uint32_t magic, uint32_t mbi_addr) {
     pit_init(100);
     terminal_writestring("[OK] IDT, PIC & PIT (100 Hz) initialized.\n", default_color);
 
+    extern uint32_t kernel_end;
+    // kernel_end liegt z.B. auf Adresse 0x104002 => +0xFFF = 105001. Dann & ~0xFFF in
+    uint32_t bitmap_location = ((uint32_t)&kernel_end + 0xFFF) & ~0xFFF; // 0xFFF = 4095. Die Bitmap wird direkt hinter dem Kernel im RAM abgelegt, an der nächsten glatten 4096 teilbaren Stelle.
+
+    pmm_init(16384, bitmap_location); // 16384 KB ist der RAM insgesamt groß
+    pmm_mark_region_free(0x100000, 15 * 1024 * 1024); // Alles ab 1 MB freigeben (sprich alles nach dem Kernelbereich darf genutzt werden. 15 * 1024 * 1024 = Anzahl Bytes)
+    pmm_mark_region_used(0x100000, (bitmap_location - 0x100000) + 4096); // Kernel + Bitmap schützen
+
+
     /* Endlosschleife, damit der Kernel aktiv bleibt */
     while (1) {
         __asm__ __volatile__("hlt");
